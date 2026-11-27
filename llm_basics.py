@@ -29,3 +29,26 @@ def ask_llm(prompt: str):
 
 if __name__ == "__main__":
     ask_llm("Explain the difference between a list and a tuple in Python in one sentence.")
+
+def stream_llm(prompt: str):
+    print(f"\nUser: {prompt}")
+    print("AI: ", end="", flush=True) 
+    
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=[{"role": "user", "content": prompt}],
+        stream=True  # <--- THIS IS THE MAGIC
+    )
+    
+    # As the API sends chunks, we print them immediately
+    for chunk in response:
+        # delta.content is the piece of text
+        content = chunk.choices[0].delta.content
+        if content is not None:
+            print(content, end="", flush=True)
+    print("\n")
+
+if __name__ == "__main__":
+    # You can comment out ask_llm and uncomment stream_llm to test
+    # ask_llm("Explain the difference between a list and a tuple in Python in one sentence.")
+    stream_llm("Write a 4-line poem about a programmer stuck in a while loop.")
