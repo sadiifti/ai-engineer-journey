@@ -1,0 +1,14 @@
+Company Refund Policy:
+- Customers can request a refund within 30 days of purchase.
+- Refunds are only processed for physical products, not digital downloads.
+- To request a refund, email support@company.com with your order number.
+
+Company Vacation Policy:
+- Employees get 20 days of paid vacation per year.
+- Vacation requests must be submitted 2 weeks in advance.
+- Unused vacation days do not roll over to the next year.
+
+IT Security Policy:
+- Employees must use a VPN when working remotely.
+- Passwords must be at least 12 characters long and include a number.
+- The IT department is located in Paris, France.
