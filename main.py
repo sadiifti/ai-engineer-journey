@@ -1,68 +1,109 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import os
+import json
 from dotenv import load_dotenv
 from openai import OpenAI
 
-# Load the API key
 load_dotenv()
 
 app = FastAPI()
 
-# Initialize the OpenRouter client
 client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=os.getenv("OPENROUTER_API_KEY"),
 )
 
-# --- Existing In-Memory DB Code ---
-items_db = {
-    1: {"name": "Laptop", "price": 999.99},
-    2: {"name": "Mouse", "price": 29.99},
-}
+# --- Tools ---
+def calculate(expression: str):
+    try:
+        return str(eval(expression, {"__builtins__": None}, {}))
+    except Exception as e:
+        return f"Error: {str(e)}"
 
-class ItemCreate(BaseModel):
-    name: str
-    price: float
-    tax: float | None = None
+def get_weather(location: str):
+    if "london" in location.lower(): return "15"
+    if "paris" in location.lower(): return "22"
+    return "Error: Location not found."
 
-@app.get("/items/{item_id}")
-async def read_item(item_id: int):
-    if item_id not in items_db:
-        raise HTTPException(status_code=404, detail="Item not found")
-    return items_db[item_id]
+tools = [
+    {
+        "type": "function",
+        "function": {
+            "name": "calculate",
+            "description": "Perform mathematical calculations.",
+            "parameters": {
+                "type": "object",
+                "properties": {"expression": {"type": "string"}},
+                "required": ["expression"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": "Get the current temperature for a location.",
+            "parameters": {
+                "type": "object",
+                "properties": {"location": {"type": "string"}},
+                "required": ["location"]
+            }
+        }
+    }
+]
 
-@app.post("/items/")
-async def create_item(item: ItemCreate):
-    item_id = max(items_db.keys()) + 1 if items_db else 1
-    items_db[item_id] = item.model_dump()
-    return {"id": item_id, **items_db[item_id]}
-
-# --- NEW: AI Endpoint ---
-
+# --- Models ---
 class ChatRequest(BaseModel):
-    prompt: str
+    message: str
 
 class ChatResponse(BaseModel):
-    response: str
+    reply: str
 
-@app.post("/chat", response_model=ChatResponse)
-async def chat_with_ai(request: ChatRequest):
-    try:
-        # Call the LLM
-        response = client.chat.completions.create(
-            model="openrouter/free",
-            messages=[
-                {"role": "system", "content": "You are a helpful assistant."},
-                {"role": "user", "content": request.prompt}
-            ],
-            temperature=0.7
-        )
-        
-        # Extract text
-        ai_text = response.choices[0].message.content
-        return ChatResponse(response=ai_text)
-        
-    except Exception as e:
-        # Catch LLM errors and return a 500 status
-        raise HTTPException(status_code=500, detail=str(e))
+# --- Endpoint ---
+@app.post("/agent", response_model=ChatResponse)
+async def chat_with_agent(request: ChatRequest):
+    messages = [
+        {"role": "system", "content": "You are a helpful assistant. Use tools when necessary."},
+        {"role": "user", "content": request.message}
+    ]
+    
+    # Max 5 iterations to prevent infinite loops
+    for _ in range(5):
+        try:
+            response = client.chat.completions.create(
+                model="openrouter/free",
+                messages=messages,
+                tools=tools,
+                tool_choice="auto"
+            )
+            response_message = response.choices[0].message
+            
+            # If no tools are called, return the final answer
+            if not response_message.tool_calls:
+                return ChatResponse(reply=response_message.content)
+            
+            # Execute tools
+            messages.append(response_message)
+            for tool_call in response_message.tool_calls:
+                function_name = tool_call.function.name
+                function_args = json.loads(tool_call.function.arguments)
+                
+                if function_name == "calculate":
+                    result = calculate(function_args.get("expression"))
+                elif function_name == "get_weather":
+                    result = get_weather(function_args.get("location"))
+                else:
+                    result = "Unknown tool"
+                    
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "name": function_name,
+                    "content": result
+                })
+                
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+            
+    return ChatResponse(reply="Error: Agent exceeded maximum thinking steps.")
