@@ -6,6 +6,10 @@ A production-ready AI Agent backend built with FastAPI, OpenRouter, and ChromaDB
 **Swagger UI API Docs:** [https://ai-engineer-journey-ss36.onrender.com/docs](https://ai-engineer-journey-ss36.onrender.com/docs)
 *(Note: Hosted on Render free tier. May take 30-50s to cold start).*
 
+## 🔴 Live Demos
+1. **Chat with PDF (Full-Stack App):** [https://your-actual-app-name.streamlit.app](https://your-actual-app-name.streamlit.app)
+2. **AI Agent API (Swagger Docs):** [https://ai-engineer-journey-ss36.onrender.com/docs](https://ai-engineer-journey-ss36.onrender.com/docs)
+
 ## 🚀 Features
 - **AI Agent with Tool Calling:** Autonomously decides when to use a calculator or weather API to answer multi-step queries.
 - **RAG Pipeline:** Uses HuggingFace embeddings and ChromaDB to answer questions based on local documents.
