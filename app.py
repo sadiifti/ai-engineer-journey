@@ -2,7 +2,7 @@ import streamlit as st
 import requests
 
 # The URL of your FastAPI backend
-API_URL = "http://127.0.0.1:8000"
+API_URL = "https://ai-engineer-journey-1.onrender.com"
 
 st.set_page_config(page_title="Chat with your PDF", page_icon="📄")
 st.title("📄 Chat with your PDF")
