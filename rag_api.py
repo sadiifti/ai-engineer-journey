@@ -32,14 +32,14 @@ client = OpenAI(
 class OpenRouterEmbeddings(Embeddings):
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         response = client.embeddings.create(
-            model="openai/text-embedding-3-small",
+            model="nvidia/llama-nemotron-embed-vl-1b-v2", # <-- CHANGED THIS LINE
             input=texts
         )
         return [data.embedding for data in response.data]
 
     def embed_query(self, text: str) -> List[float]:
         response = client.embeddings.create(
-            model="openai/text-embedding-3-small",
+            model="nvidia/llama-nemotron-embed-vl-1b-v2", # <-- CHANGED THIS LINE
             input=[text]
         )
         return response.data[0].embedding
